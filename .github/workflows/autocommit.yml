@@ -1,49 +1,55 @@
 name: Auto commit
 
 on:
-  push:
-    branches:
-      - master
-
   schedule:
-    - cron: '0 */5 * * *'
+    - cron: "0 */5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: auto-commit-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   auto_commit:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v2
-        with:
-          persist-credentials: false
-          fetch-depth: 0
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Modify last update
+      - name: Update timestamp and push
+        shell: bash
+        env:
+          GIT_USER_NAME: ${{ secrets.GIT_USER_NAME }}
+          GIT_USER_EMAIL: ${{ secrets.GIT_USER_EMAIL }}
         run: |
-          d=`date '+%Y-%m-%dT%H:%M:%SZ'`
-          echo $d > LAST_UPDATED.md
+          set -euo pipefail
 
-      - name: Commit changes
-        run: |
-          git config --local user.email "chipxitro@gmail.com"
-          git config --local user.name "mahendrabp"
-          git add -A
+          date -u '+%Y-%m-%dT%H:%M:%SZ' > LAST_UPDATED.md
 
-          arr[0]="feat: 😂 auto commit"
-          arr[1]="feat: 😱 auto commit"
-          arr[2]="feat: 💫 auto commit"
-          arr[3]="feat: 😆 auto commit"
-          arr[4]="feat: 🙏 auto commit"
-          arr[5]="feat: 🙈 auto commit"
-          arr[6]="feat: 🐐 auto commit"
-          arr[7]="feat: 🚀 auto commit"
+          git config --local user.name "${GIT_USER_NAME:-github-actions[bot]}"
+          git config --local user.email "${GIT_USER_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
 
-          rand=$[$RANDOM % ${#arr[@]}]
+          git add LAST_UPDATED.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          arr=(
+            "feat: 😂 auto commit"
+            "feat: 😱 auto commit"
+            "feat: 💫 auto commit"
+            "feat: 😆 auto commit"
+            "feat: 🙏 auto commit"
+            "feat: 🙈 auto commit"
+            "feat: 🐐 auto commit"
+            "feat: 🚀 auto commit"
+          )
+          rand=$((RANDOM % ${#arr[@]}))
 
           git commit -m "${arr[$rand]}"
-
-      - name: GitHub Push
-        uses: ad-m/github-push-action@master
-        with:
-          force: true
-          directory: '.'
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+          git push
