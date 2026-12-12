@@ -2,7 +2,7 @@ name: Auto commit
 
 on:
   schedule:
-    - cron: "0 */5 * * *"
+    - cron: "37 1,6,11,16,21 * * *"
   workflow_dispatch:
 
 permissions: {}
